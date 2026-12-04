@@ -11,6 +11,7 @@ from homeassistant.helpers.selector import selector
 from .const import (
     ADDON_TYPES,
     CONF_ADDON_TYPE,
+    CONF_ADDON_URL,
     CONF_ADVANCED_CONFIG,
     CONF_AUTOTEMP_ROOM,
     CONF_AUTOTEMP_SPIDER,
@@ -34,6 +35,7 @@ from .utils import (
     get_default_mqtt_base_topic,
     get_device_model,
     get_entity_prefix,
+    normalize_addon_url,
 )
 
 
@@ -63,6 +65,16 @@ class IthoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             fields[field(room, default=self.config.get(room, f"Room {number}"))] = str
             fields[vol.Optional(spider, default=self.config.get(spider, ""))] = str
         return vol.Schema(fields)
+
+    def _validate_addon_url(self, user_input: dict[str, Any]) -> dict[str, str]:
+        """Validate the optional add-on address and store it as a URL."""
+        try:
+            user_input[CONF_ADDON_URL] = normalize_addon_url(
+                user_input.get(CONF_ADDON_URL, "")
+            )
+        except vol.Invalid:
+            return {CONF_ADDON_URL: "invalid_url"}
+        return {}
 
     async def _try_set_unique_id(self):
         await self.async_set_unique_id(
@@ -95,7 +107,11 @@ class IthoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: Mapping[str, Any] | None = None):
         """Configure main step."""
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = self._validate_addon_url(user_input)
+
+        if user_input is not None and not errors:
             self.config.update(user_input)
             if user_input[CONF_ADDON_TYPE] == "autotemp":
                 return await self.async_step_rooms()
@@ -133,10 +149,17 @@ class IthoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     }
                 ),
                 vol.Required(CONF_ADVANCED_CONFIG): selector({"boolean": {}}),
+                vol.Optional(CONF_ADDON_URL): str,
             }
         )
 
-        return self.async_show_form(step_id="user", data_schema=itho_schema)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                itho_schema, user_input or {}
+            ),
+            errors=errors,
+        )
 
     async def async_step_rooms(self, user_input: Mapping[str, Any] | None = None):
         """Configure rooms for autotemp."""
@@ -264,7 +287,11 @@ class IthoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.entry = entry
         self.config.update(self.entry.data)
 
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = self._validate_addon_url(user_input)
+
+        if user_input is not None and not errors:
             self.config.update(user_input)
             if self.entry.data[CONF_ADDON_TYPE] == "autotemp":
                 return await self.async_step_rooms_reconfigure()
@@ -286,10 +313,24 @@ class IthoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         }
                     }
                 ),
+                vol.Optional(CONF_ADDON_URL): str,
             }
         )
 
-        return self.async_show_form(step_id="reconfigure", data_schema=itho_schema)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                itho_schema,
+                user_input
+                or {
+                    CONF_ENTITIES_CREATION_MODE: self.config.get(
+                        CONF_ENTITIES_CREATION_MODE
+                    ),
+                    CONF_ADDON_URL: self.config.get(CONF_ADDON_URL, ""),
+                },
+            ),
+            errors=errors,
+        )
 
     async def async_step_rooms_reconfigure(
         self, user_input: Mapping[str, Any] | None = None

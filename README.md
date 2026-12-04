@@ -5,6 +5,7 @@
   - [Differences with the add-on's Home Assistant MQTT Discovery](#differences-with-the-itho-wifi-add-on-home-assistant-mqtt-discovery)
   - [Use-case](#use-case)
   - [Advanced configuration](#advanced-configuration)
+  - [Link to the add-on's web interface](#link-to-the-add-ons-web-interface)
   - [Available entities](#available-entities)
   - [Why don't I see all entities?](#why-dont-i-see-all-entities)
 - [Installation](#installation)
@@ -96,6 +97,14 @@ The integration has an option for advanced configuration. This can be enable dur
 - Device name
 
 This can be used to created multiple Home Assistant integration entries for the same device-type (for example, for users with multiple CVE's). Or just if you want to customize the entry to your own liking.
+
+## Link to the add-on's web interface
+The device page shows a `Visit` link that opens the add-on's web interface when the integration knows its address:
+
+- **Entered by you:** enter the IP address or hostname of the WiFi add-on (for example `192.168.1.50` or `nrg-itho-1a2b.local`) during setup, or later via `Reconfigure`. `http://` is added when you leave out the scheme. This always takes precedence.
+- **Announced by the add-on:** when you leave the field empty and Home Assistant MQTT discovery is enabled in the add-on, the integration uses the address from the add-on's own discovery message (`http://<hostname>.local`).
+
+`.local` names don't resolve everywhere, for example over a VPN or on some phones. A fixed IP address (a DHCP reservation in your router) is the most reliable choice.
 
 ## Available entities
 The integration creates a device and sensors and uses a predefined MQTT state topic to distinct the devices. At first only a (by the authors) selected group of entities will be created. If you want to create all available entities for your device, you need to re-configure the integation entry:
