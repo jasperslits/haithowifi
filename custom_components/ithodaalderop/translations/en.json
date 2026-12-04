@@ -817,6 +817,9 @@
       "free_cooling_mode": {
         "name": "Free Cooling Mode"
       },
+      "free_cooling_mode_hours": {
+        "name": "Free Cooling Mode Hours"
+      },
       "free_cooling_on_time": {
         "name": "Free Cooling On Time"
       },

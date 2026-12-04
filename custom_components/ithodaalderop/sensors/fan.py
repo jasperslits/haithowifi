@@ -16,8 +16,8 @@ from ..const import (
     HRU_ECO_350_RH_ERROR_CODE,
     HRU_ECO_STATUS,
     MQTT_DEFAULT_QOS_SUBSCRIBE,
-    NONCVE_DEVICES,
 )
+from ..definitions.base_definitions import IthoSensorEntityDescription
 from ..definitions.cve import CVE_BINARY_SENSORS, CVE_SENSORS
 from ..definitions.demandflow import DEMAND_FLOW_BINARY_SENSORS, DEMAND_FLOW_SENSORS
 from ..definitions.hru200 import HRU_ECO_200_SENSORS
@@ -98,6 +98,15 @@ def get_noncve_sensors(config_entry: ConfigEntry):
 
 class IthoSensorFan(IthoBaseSensor):
     """Representation of a Itho add-on sensor that is updated via MQTT."""
+
+    def __init__(
+        self,
+        description: IthoSensorEntityDescription,
+        config_entry: ConfigEntry,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(description, config_entry)
+        self._noncve_model = config_entry.data.get(CONF_NONCVE_MODEL)
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to MQTT events."""
@@ -203,7 +212,7 @@ class IthoSensorFan(IthoBaseSensor):
 
                 _description = "Unknown status"
                 if str(value).isnumeric():
-                    if self._attr_device_info["model"] in [NONCVE_DEVICES["hru_eco_250"], NONCVE_DEVICES["hru_eco_300"]]:
+                    if self._noncve_model in ("hru_eco_250", "hru_eco_300"):
                         _description = HRU_ECO_250_300_STATUS.get(int(value), _description)
                     else:
                         _description = HRU_ECO_STATUS.get(int(value), _description)

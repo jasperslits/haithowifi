@@ -817,6 +817,9 @@
       "free_cooling_mode": {
         "name": "Vrije Koeling Modus"
       },
+      "free_cooling_mode_hours": {
+        "name": "Vrije Koeling Modus Uren"
+      },
       "free_cooling_on_time": {
         "name": "Vrije Koeling Aan Tijd"
       },

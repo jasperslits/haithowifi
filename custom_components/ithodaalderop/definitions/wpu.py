@@ -861,7 +861,7 @@ WPU_SENSORS: tuple[IthoSensorEntityDescription, ...] = (
     ),
     IthoSensorEntityDescription(
         json_field="Free cooling mode (h)",
-        key="free_cooling_mode",
+        key="free_cooling_mode_hours",
         native_unit_of_measurement=UnitOfTime.HOURS,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
