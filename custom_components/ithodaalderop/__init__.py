@@ -1,14 +1,24 @@
 """Init package."""
 
+from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 
 from .const import (
     CONF_ADDON_TYPE,
+    CONF_ADDON_URL,
     CONF_ADVANCED_CONFIG,
     CONF_ENTITIES_CREATION_MODE,
     CONF_NONCVE_MODEL,
+    DOMAIN,
+    MQTT_DEFAULT_QOS_SUBSCRIBE,
+)
+from .utils import (
+    get_discovery_configuration_url,
+    get_entity_prefix,
+    get_mqtt_base_topic,
 )
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.CLIMATE, Platform.FAN, Platform.SENSOR]
@@ -41,7 +51,69 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, data=new_data)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await _async_setup_configuration_url(hass, entry)
     return True
+
+
+async def _async_setup_configuration_url(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Link the device to the web interface of the add-on.
+
+    An address entered in the config flow wins. Without one, use the URL the
+    add-on announces in its own MQTT discovery message, if it sends one.
+    """
+    manual_url = entry.data.get(CONF_ADDON_URL) or None
+    _async_set_configuration_url(hass, entry, manual_url)
+    if manual_url is not None:
+        return
+
+    base_topic = get_mqtt_base_topic(entry.data)
+    matched_topics: set[str] = set()
+
+    @callback
+    def discovery_received(message: mqtt.ReceiveMessage) -> None:
+        """Pick up the URL from the add-on's discovery message."""
+        url = None
+        if isinstance(message.payload, str) and message.payload:
+            url = get_discovery_configuration_url(message.payload, base_topic)
+        if url is not None:
+            matched_topics.add(message.topic)
+            _async_set_configuration_url(hass, entry, url)
+        elif message.topic in matched_topics:
+            # Discovery message removed or no longer ours
+            matched_topics.discard(message.topic)
+            _async_set_configuration_url(hass, entry, None)
+
+    entry.async_on_unload(
+        await mqtt.async_subscribe(
+            hass,
+            f"{_get_discovery_prefix(hass)}/device/+/config",
+            discovery_received,
+            MQTT_DEFAULT_QOS_SUBSCRIBE,
+        )
+    )
+
+
+def _get_discovery_prefix(hass: HomeAssistant) -> str:
+    """Get the MQTT discovery prefix Home Assistant listens to."""
+    for mqtt_entry in hass.config_entries.async_entries("mqtt"):
+        return mqtt_entry.options.get(
+            "discovery_prefix", mqtt_entry.data.get("discovery_prefix", "homeassistant")
+        )
+    return "homeassistant"
+
+
+@callback
+def _async_set_configuration_url(
+    hass: HomeAssistant, entry: ConfigEntry, url: str | None
+) -> None:
+    """Set the configuration URL on the device of the add-on."""
+    registry = dr.async_get(hass)
+    identifier = (DOMAIN, get_entity_prefix(entry.data))
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if identifier in device.identifiers and device.configuration_url != url:
+            registry.async_update_device(device.id, configuration_url=url)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

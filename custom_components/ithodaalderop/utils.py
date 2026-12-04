@@ -1,6 +1,10 @@
 """Internally used utilities."""
 
+import json
 from typing import Any
+
+import voluptuous as vol
+from yarl import URL
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -89,6 +93,72 @@ def get_device_info(config: dict[str, Any]) -> DeviceInfo:
         model=get_device_model(config),
         name=get_device_name(config),
     )
+
+
+def normalize_addon_url(value: str) -> str:
+    """Turn an IP address, hostname or URL into the URL of the add-on's web interface.
+
+    An empty value stays empty. A value without a scheme gets http://.
+    Raises vol.Invalid for anything the device registry would not accept
+    as a configuration URL.
+    """
+    value = value.strip()
+    if not value:
+        return ""
+    if any(char.isspace() for char in value):
+        raise vol.Invalid("invalid_url")
+    if "://" not in value:
+        value = f"http://{value}"
+    try:
+        url = URL(value)
+    except ValueError as err:
+        raise vol.Invalid("invalid_url") from err
+    if url.scheme not in ("http", "https") or not url.host:
+        raise vol.Invalid("invalid_url")
+    return str(url)
+
+
+def get_discovery_configuration_url(payload: str, base_topic: str) -> str | None:
+    """Get the web interface URL from the add-on's own MQTT discovery message.
+
+    With Home Assistant MQTT discovery enabled, the add-on announces itself
+    with a device discovery message that holds the URL of its web interface.
+    Returns None when the message is not from the add-on that uses base_topic,
+    or has no valid URL.
+    """
+    if base_topic not in payload:
+        return None
+    try:
+        config = json.loads(payload)
+    except ValueError:
+        return None
+    if not isinstance(config, dict):
+        return None
+
+    tilde = config.get("~")
+    own_topics = (f"{base_topic}/lwt", f"{base_topic}/ithostatus")
+    for short, full in (("avty_t", "availability_topic"), ("stat_t", "state_topic")):
+        topic = config.get(short, config.get(full))
+        if isinstance(topic, str) and isinstance(tilde, str):
+            if topic.startswith("~"):
+                topic = tilde + topic[1:]
+            elif topic.endswith("~"):
+                topic = topic[:-1] + tilde
+        if topic in own_topics:
+            break
+    else:
+        return None
+
+    device = config.get("dev", config.get("device"))
+    if not isinstance(device, dict):
+        return None
+    url = device.get("cu", device.get("configuration_url"))
+    if not isinstance(url, str):
+        return None
+    try:
+        return normalize_addon_url(url) or None
+    except vol.Invalid:
+        return None
 
 
 def get_room_device_info(config: dict[str, Any], room: str) -> DeviceInfo:

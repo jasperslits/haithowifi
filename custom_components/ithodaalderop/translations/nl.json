@@ -4,6 +4,9 @@
       "already_configured": "Itho integratie is al geconfigureerd",
       "reconfigure_successful": "Herconfiguratie was succesvol"
     },
+    "error": {
+      "invalid_url": "Geen geldig adres. Vul een IP-adres, een hostnaam of een http(s)-URL in."
+    },
     "step": {
       "advanced_config": {
         "data": {
@@ -23,7 +26,11 @@
       },
       "reconfigure": {
         "data": {
-          "entities_creation_mode": "Kies de sensoren die aangemaakt worden:"
+          "entities_creation_mode": "Kies de sensoren die aangemaakt worden:",
+          "addon_url": "Adres van de webinterface (optioneel)"
+        },
+        "data_description": {
+          "addon_url": "IP-adres of hostnaam van de WiFi add-on, bijv. 192.168.1.50 of nrg-itho-1a2b.local. Zet een link 'Bezoeken' op de apparaatpagina die de webinterface van de add-on opent. Maak het veld leeg om het adres te gebruiken dat de add-on zelf doorgeeft; dat doet hij alleen als Home Assistant MQTT discovery in de add-on aan staat."
         },
         "description": "Schakelen tussen 'alle' en 'selectief' zal geen sensoren verwijderen, maar maakt deze alleen niet-beschikbaar. Als u ze wilt verwijderen dient u dat zelf te doen.",
         "title": "Wijzig de aan te maken sensoren"
@@ -114,7 +121,11 @@
         "data": {
           "addontype": "Add-on type:",
           "entities_creation_mode": "Kies de sensoren die aangemaakt worden (dit kan later aangepast worden):",
-          "advanced_config": "Geavanceerde integratie configuratie:"
+          "advanced_config": "Geavanceerde integratie configuratie:",
+          "addon_url": "Adres van de webinterface (optioneel)"
+        },
+        "data_description": {
+          "addon_url": "IP-adres of hostnaam van de WiFi add-on, bijv. 192.168.1.50 of nrg-itho-1a2b.local. Zet een link 'Bezoeken' op de apparaatpagina die de webinterface van de add-on opent. Laat leeg om het adres te gebruiken dat de add-on zelf doorgeeft; dat doet hij alleen als Home Assistant MQTT discovery in de add-on aan staat."
         },
         "description": "Configuratie stappen voor Itho. Herhaal deze configuratie voor iedere fysieke add-on die gebruikt wordt. Deze integratie maakt automatisch alle of de meest gebruikelijke sensors aan.",
         "title": "Voeg nieuwe Itho apparaten toe"

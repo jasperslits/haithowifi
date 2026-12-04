@@ -56,6 +56,7 @@ MQTT_STATETOPIC = {
 MQTT_COMMAND_TOPIC = "cmd"
 
 CONF_ADDON_TYPE = "addontype"
+CONF_ADDON_URL = "addon_url"
 CONF_ENTITIES_CREATION_MODE = "entities_creation_mode"
 CONF_ADVANCED_CONFIG = "advanced_config"
 CONF_CUSTOM_BASETOPIC = "custom_basetopic"
