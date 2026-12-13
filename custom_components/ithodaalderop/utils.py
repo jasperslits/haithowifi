@@ -23,6 +23,7 @@ from .const import (
     MAX_ROOMS,
     MQTT_COMMAND_TOPIC,
     MQTT_DEFAULT_BASETOPIC,
+    MQTT_DEVICEINFO_TOPIC,
     MQTT_STATETOPIC,
     NONCVE_DEVICES,
 )
@@ -54,6 +55,11 @@ def get_mqtt_state_topic(config: dict[str, Any]) -> str:
 def get_mqtt_remote_topic(config: dict[str, Any]) -> str:
     """Get the MQTT remote topic."""
     return f"{get_mqtt_base_topic(config)}/{MQTT_STATETOPIC["remote"]}"
+
+
+def get_mqtt_deviceinfo_topic(config: dict[str, Any]) -> str:
+    """Get the MQTT topic the add-on sends its device information to."""
+    return f"{get_mqtt_base_topic(config)}/{MQTT_DEVICEINFO_TOPIC}"
 
 
 def get_device_model(config: dict[str, Any]) -> str:
@@ -159,6 +165,31 @@ def get_discovery_configuration_url(payload: str, base_topic: str) -> str | None
         return normalize_addon_url(url) or None
     except vol.Invalid:
         return None
+
+
+def get_device_versions(payload: str) -> tuple[str | None, str | None]:
+    """Get the firmware and hardware version from the add-on's deviceinfo message.
+
+    The firmware version is the one of the add-on, the part users update.
+    The hardware version is the one of the Itho unit. A version that is
+    missing or empty comes back as None.
+    """
+    try:
+        info = json.loads(payload)
+    except ValueError:
+        return None, None
+    if not isinstance(info, dict):
+        return None, None
+    return _get_version(info.get("add-on_fwversion")), _get_version(
+        info.get("itho_hwversion")
+    )
+
+
+def _get_version(value: Any) -> str | None:
+    """Turn a version from the deviceinfo message into a string."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        return None
+    return str(value).strip() or None
 
 
 def get_room_device_info(config: dict[str, Any], room: str) -> DeviceInfo:
