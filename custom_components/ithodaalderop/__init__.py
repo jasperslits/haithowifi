@@ -16,9 +16,11 @@ from .const import (
     MQTT_DEFAULT_QOS_SUBSCRIBE,
 )
 from .utils import (
+    get_device_versions,
     get_discovery_configuration_url,
     get_entity_prefix,
     get_mqtt_base_topic,
+    get_mqtt_deviceinfo_topic,
 )
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.CLIMATE, Platform.FAN, Platform.SENSOR]
@@ -52,7 +54,44 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _async_setup_configuration_url(hass, entry)
+    await _async_setup_device_versions(hass, entry)
     return True
+
+
+async def _async_setup_device_versions(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Show the firmware and hardware version on the device of the add-on.
+
+    The add-on sends them in its deviceinfo message, every few seconds,
+    so the device registry is only written when a version changes.
+    """
+
+    @callback
+    def deviceinfo_received(message: mqtt.ReceiveMessage) -> None:
+        """Pick up the versions from the deviceinfo message."""
+        if not isinstance(message.payload, str) or not message.payload:
+            return
+        sw_version, hw_version = get_device_versions(message.payload)
+        registry = dr.async_get(hass)
+        identifier = (DOMAIN, get_entity_prefix(entry.data))
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if identifier not in device.identifiers:
+                continue
+            changes = {}
+            if sw_version is not None and device.sw_version != sw_version:
+                changes["sw_version"] = sw_version
+            if hw_version is not None and device.hw_version != hw_version:
+                changes["hw_version"] = hw_version
+            if changes:
+                registry.async_update_device(device.id, **changes)
+
+    entry.async_on_unload(
+        await mqtt.async_subscribe(
+            hass,
+            get_mqtt_deviceinfo_topic(entry.data),
+            deviceinfo_received,
+            MQTT_DEFAULT_QOS_SUBSCRIBE,
+        )
+    )
 
 
 async def _async_setup_configuration_url(
