@@ -54,6 +54,7 @@ MQTT_STATETOPIC = {
 }
 
 MQTT_COMMAND_TOPIC = "cmd"
+MQTT_DEVICEINFO_TOPIC = "deviceinfo"
 
 CONF_ADDON_TYPE = "addontype"
 CONF_ADDON_URL = "addon_url"
